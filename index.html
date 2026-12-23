@@ -1145,7 +1145,9 @@ async function renderSchoolStructure(){
   if(!list.length){$("classTable").innerHTML='<div class="notice">Belum ada kelas bagi tahun ini.</div>';return;}
   $("classTable").innerHTML=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th style="padding:10px;text-align:left">KELAS</th><th>TAHUN</th><th>STATUS</th><th>TINDAKAN</th></tr></thead><tbody>${list.map(c=>`<tr style="border-top:1px solid var(--line)"><td style="padding:12px 10px;font-weight:700">${esc(c.className)}</td><td>${esc(c.year)}</td><td>${esc(c.status||"active")}</td><td><button class="btn secondary" data-class-edit="${esc(c.id)}" style="padding:7px">Edit</button> <button class="btn secondary" data-class-toggle="${esc(c.id)}" style="padding:7px">${c.status==="inactive"?"Aktifkan":"Nyahaktif"}</button></td></tr>`).join("")}</tbody></table></div>`;
   document.querySelectorAll("[data-class-edit]").forEach(b=>b.onclick=()=>openForm("class",classes.find(x=>x.id===b.dataset.classEdit)));
-  document.querySelectorAll("[data-class-toggle]").forEach(b=>toggleRecord("class",b.dataset.classToggle));
+  
+document.querySelectorAll("[data-class-toggle]")
+  .forEach(b=>b.onclick=()=>toggleRecord("class",b.dataset.classToggle));
  }
  function drawHouses(){
   if(!houses.length){$("houseTable").innerHTML='<div class="notice">Belum ada rumah sukan didaftarkan.</div>';return;}
