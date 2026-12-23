@@ -274,7 +274,48 @@
  .main .sectionhead h2,.main .teacher-welcome h1{color:#fff!important}
 }
 
+
+/* SAGE 2.0: popup Pengurusan Murid */
+#studentFormModal:not(.hidden){position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(10,20,40,.58);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+#studentFormModal .student-modal-card{width:min(920px,100%);max-height:min(92vh,900px);overflow:auto;background:#fff;border:1px solid rgba(255,255,255,.7);border-radius:22px;padding:clamp(16px,2.4vw,28px);box-shadow:0 24px 80px rgba(0,0,0,.28)}
+#studentFormModal .student-modal-head{position:sticky;top:-1px;z-index:2;background:rgba(255,255,255,.97);padding:2px 0 13px;margin-bottom:12px;border-bottom:1px solid #e8ebf2}
+#studentFormModal .student-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+#studentFormModal .student-form-grid .field{min-width:0}
+#studentFormModal .student-section{margin:18px 0 10px;padding:12px 14px;border:1px solid #e6eaf2;border-radius:14px;background:#f8faff}
+#studentFormModal .student-section h2{font-size:14px;margin:0 0 3px;color:#243454}
+#studentFormModal .student-section p{font-size:11px;margin:0;color:#71809a}
+#studentFormModal input,#studentFormModal select{width:100%;box-sizing:border-box;border:1px solid #dfe4ed;border-radius:10px;padding:11px;background:#fff}
+#studentFormModal .student-modal-actions{position:sticky;bottom:-1px;background:rgba(255,255,255,.97);padding:13px 0 2px;margin-top:12px;border-top:1px solid #e8ebf2}
+@media(max-width:640px){#studentFormModal:not(.hidden){padding:8px;align-items:flex-end}#studentFormModal .student-modal-card{max-height:96vh;border-radius:18px 18px 10px 10px;padding:15px}#studentFormModal .student-form-grid{grid-template-columns:1fr}}
+
+
+/* Popup pendaftaran biometrik guru */
+.teacher-bio-backdrop{position:fixed;inset:0;z-index:9999;background:rgba(3,12,30,.72);display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(5px)}
+.teacher-bio-dialog{width:min(760px,100%);max-height:min(92vh,900px);overflow:auto;background:var(--panel,#fff);color:var(--text,#172033);border:1px solid var(--line,#dce3ef);border-radius:20px;box-shadow:0 24px 80px rgba(0,0,0,.32);padding:20px}
+.teacher-bio-video-wrap{background:#071936;border-radius:14px;overflow:hidden;min-height:220px;display:flex;align-items:center;justify-content:center}
+.teacher-bio-video{width:100%;max-height:390px;object-fit:cover;transform:scaleX(-1)}
+.teacher-bio-step{border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;font-size:12px;color:var(--muted)}
+.teacher-bio-step.done{border-color:#2fa77d;background:rgba(47,167,125,.1);color:#16845e}
+@media(max-width:600px){.teacher-bio-backdrop{padding:8px}.teacher-bio-dialog{padding:14px;max-height:96vh}.teacher-bio-video-wrap{min-height:180px}}
+
+
+
+/* SAGE 2.0: Popup modal untuk Daftar/Kemaskini Profil Guru */
+#teacherFormPanel:not(.hidden){
+ position:fixed!important;z-index:10000;left:50%;top:50%;
+ transform:translate(-50%,-50%);
+ width:min(620px,calc(100vw - 28px));max-height:88vh;overflow-y:auto;
+ margin:0!important;padding:22px;background:var(--panel,#fff);
+ border:1px solid var(--line);border-radius:18px;
+ box-shadow:0 18px 60px rgba(12,24,48,.28),0 0 0 100vmax rgba(9,18,35,.48);
+ overscroll-behavior:contain;
+}
+#teacherFormPanel:not(.hidden) .toolbar{flex-wrap:wrap}
+@media(max-width:640px){
+ #teacherFormPanel:not(.hidden){width:calc(100vw - 18px);max-height:92vh;padding:15px}
+}
 </style>
+
 </head>
 <body>
 <div id="loginView" class="loginwrap">
@@ -815,8 +856,8 @@ async function renderTeachers(){
  <p class="muted">Daftar dan urus profil induk guru SAGE 2.0. Identiti guru menggunakan e-mel rasmi.</p>
  <div class="panel" style="margin-top:18px">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-   <div><h3>Senarai Guru</h3><p>Rekod disimpan dalam koleksi <b>teachers</b>.</p></div>
-   <button class="btn" id="addTeacherBtn">＋ Daftar Guru</button>
+   <div><h3>Senarai Guru</h3><p>Rekod disimpan dalam koleksi <b>teachers</b>. Biometrik disimpan berasingan dalam <b>teacher_biometrics</b>.</p></div>
+   <div class="toolbar"><button class="btn" id="addTeacherBtn">＋ Daftar Guru</button></div>
   </div>
   <div class="field"><label>Carian nama atau e-mel</label><input id="teacherSearch" placeholder="Taip nama atau e-mel guru..."></div>
   <div id="teacherMsg"></div>
@@ -831,63 +872,162 @@ async function renderTeachers(){
   <div class="field"><label>Status profil</label><select id="tStatus" style="border:1px solid #e3e7f0;border-radius:11px;padding:11px"><option value="active">Aktif</option><option value="inactive">Tidak aktif</option><option value="archived">Arkib</option></select></div>
   <div class="toolbar"><button class="btn" id="saveTeacherBtn">Simpan Profil</button><button class="btn secondary" id="cancelTeacherBtn">Batal</button></div>
   <div id="teacherFormMsg"></div>
- </div>`;
- let teacherRows=[], editingId=null;
+ </div>
+ <div id="teacherBioModal" class="hidden"></div>`;
+ let teacherRows=[],editingId=null,teacherBioRecords=new Map();
+ let teacherBioStream=null,teacherBioSelected=null,teacherBioExisting=null;
+ let teacherBioCaptures={front:null,left:null,right:null};
  const msg=(s,type="notice")=>$("teacherMsg").innerHTML=pageMsg(s,type);
  const formMsg=(s,type="notice")=>$("teacherFormMsg").innerHTML=pageMsg(s,type);
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ function stopTeacherBioCamera(){if(teacherBioStream){teacherBioStream.getTracks().forEach(t=>t.stop());teacherBioStream=null;}const v=$("teacherBioVideo");if(v)v.srcObject=null;}
+ function closeTeacherBio(){stopTeacherBioCamera();$("teacherBioModal").innerHTML="";$("teacherBioModal").classList.add("hidden");teacherBioSelected=null;teacherBioExisting=null;teacherBioCaptures={front:null,left:null,right:null};}
+ function renderTeacherBioSteps(){for(const [key,label,num] of [["front","Depan","①"],["left","Kiri","②"],["right","Kanan","③"]]){const el=$("teacherBioStep_"+key);if(el){el.classList.toggle("done",!!teacherBioCaptures[key]);el.innerHTML=`${num}<br><b>${label}</b><br>${teacherBioCaptures[key]?"Sampel dirakam":"Belum dirakam"}`;}}const b=$("teacherBioSave");if(b)b.disabled=!(teacherBioCaptures.front&&teacherBioCaptures.left&&teacherBioCaptures.right);}
+ function teacherBioMessage(s,type="notice"){const el=$("teacherBioMessage");if(el)el.innerHTML=pageMsg(s,type);}
+ async function openTeacherBio(t){
+  teacherBioSelected=t;const email=String(t.email||t.id).trim().toLowerCase();teacherBioExisting=teacherBioRecords.get(email)||null;teacherBioCaptures={front:null,left:null,right:null};stopTeacherBioCamera();
+  $("teacherBioModal").classList.remove("hidden");
+  $("teacherBioModal").innerHTML=`<div class="teacher-bio-backdrop" id="teacherBioBackdrop"><section class="teacher-bio-dialog" role="dialog" aria-modal="true" aria-labelledby="teacherBioTitle">
+   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px"><div><h2 id="teacherBioTitle" style="margin:0 0 5px">🪄 Biometrik Guru</h2><p class="muted" style="margin:0">${esc(t.fullName||email)}<br>${esc(email)}</p></div><button class="btn secondary" id="teacherBioClose">✕ Tutup</button></div>
+   <div class="notice" style="margin:14px 0">${teacherBioExisting?`Rekod biometrik ditemui. Rakaman baharu akan menggantikan tiga descriptor sedia ada selepas anda menekan Simpan.`:`Guru ini belum mempunyai rekod biometrik. Rakam tiga pandangan wajah untuk mendaftar.`}</div>
+   <div class="teacher-bio-video-wrap"><video id="teacherBioVideo" class="teacher-bio-video" autoplay muted playsinline></video></div>
+   <div class="toolbar" style="margin-top:12px;align-items:end"><div class="field" style="flex:1;min-width:160px;margin:0"><label>Pandangan wajah</label><select id="teacherBioView"><option value="front">① Hadapan</option><option value="left">② Kiri</option><option value="right">③ Kanan</option></select></div><button class="btn secondary" id="teacherBioStart">📷 Aktifkan Kamera</button><button class="btn" id="teacherBioCapture">Rakam Pandangan</button></div>
+   <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:13px 0"><div class="teacher-bio-step" id="teacherBioStep_front">①<br><b>Depan</b><br>Belum dirakam</div><div class="teacher-bio-step" id="teacherBioStep_left">②<br><b>Kiri</b><br>Belum dirakam</div><div class="teacher-bio-step" id="teacherBioStep_right">③<br><b>Kanan</b><br>Belum dirakam</div></div>
+   <div id="teacherBioModelStatus" class="muted" style="font-size:12px">Model AI belum dimuatkan.</div><div id="teacherBioMessage" style="margin-top:8px"></div>
+   <div class="toolbar" style="justify-content:flex-end;margin-top:14px"><button class="btn secondary" id="teacherBioClear">Kosongkan Rakaman</button><button class="btn" id="teacherBioSave" disabled>💾 Simpan Biometrik</button></div>
+  </section></div>`;
+  $("teacherBioClose").onclick=closeTeacherBio;$("teacherBioBackdrop").onclick=e=>{if(e.target.id==="teacherBioBackdrop")closeTeacherBio();};
+  $("teacherBioStart").onclick=async()=>{try{await bioEnsureModels();stopTeacherBioCamera();if(!navigator.mediaDevices?.getUserMedia)throw new Error("Pelayar tidak menyediakan akses kamera. Gunakan HTTPS atau localhost.");teacherBioStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user",width:{ideal:1280},height:{ideal:720}},audio:false});const v=$("teacherBioVideo");v.srcObject=teacherBioStream;await v.play();teacherBioMessage("Kamera aktif. Pastikan hanya seorang guru berada dalam bingkai.","success");}catch(e){stopTeacherBioCamera();teacherBioMessage("Tidak dapat membuka kamera atau model AI: "+e.message,"error");}};
+  $("teacherBioCapture").onclick=async()=>{const v=$("teacherBioVideo");if(!teacherBioStream||!v?.videoWidth)return teacherBioMessage("Aktifkan kamera dahulu.","error");try{const api=await bioEnsureModels();const result=await api.detectSingleFace(v,new api.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:.45})).withFaceLandmarks().withFaceDescriptor();if(!result)return teacherBioMessage("Wajah tidak dikesan. Laraskan kedudukan dan pencahayaan.","error");const view=$("teacherBioView").value;teacherBioCaptures[view]=Array.from(result.descriptor);renderTeacherBioSteps();teacherBioMessage("Sampel pandangan "+({front:"hadapan",left:"kiri",right:"kanan"}[view])+" berjaya dirakam.","success");}catch(e){teacherBioMessage("Gagal mengesan wajah: "+e.message,"error");}};
+  $("teacherBioClear").onclick=()=>{teacherBioCaptures={front:null,left:null,right:null};renderTeacherBioSteps();teacherBioMessage("Rakaman dikosongkan. Sila rakam semula ketiga-tiga pandangan.");};
+  $("teacherBioSave").onclick=async()=>{if(!teacherBioCaptures.front||!teacherBioCaptures.left||!teacherBioCaptures.right)return teacherBioMessage("Lengkapkan ketiga-tiga pandangan dahulu.","error");const id=String(teacherBioSelected.email||teacherBioSelected.id).trim().toLowerCase();if(!confirm(`Simpan biometrik untuk ${teacherBioSelected.fullName||id}?${teacherBioExisting?" Rekod sedia ada akan dikemas kini.":""}`))return;const b=$("teacherBioSave");b.disabled=true;b.textContent="Menyimpan…";try{const payload={teacherEmail:id,descriptors:[{d:teacherBioCaptures.front},{d:teacherBioCaptures.left},{d:teacherBioCaptures.right}],registeredAt:teacherBioExisting?.registeredAt||teacherBioExisting?.migratedAt||serverTimestamp(),updatedAt:serverTimestamp(),updatedBy:currentUser.uid};await setDoc(doc(db,"teacher_biometrics",id),payload,{merge:true});try{await addDoc(collection(db,"audit_logs"),{actorUid:currentUser.uid,actorEmail:currentUser.email,action:teacherBioExisting?"update_teacher_biometric":"register_teacher_biometric",collection:"teacher_biometrics",documentId:id,timestamp:serverTimestamp(),reason:"Pendaftaran atau kemaskini biometrik guru"});}catch(auditError){console.warn("Audit log biometrik guru tidak dapat disimpan:",auditError.message);}teacherBioRecords.set(id,{...(teacherBioExisting||{}),...payload});teacherBioExisting=teacherBioRecords.get(id);teacherBioMessage("Biometrik berjaya disimpan dalam teacher_biometrics.","success");await loadTeachers();}catch(e){teacherBioMessage("Gagal menyimpan biometrik. Semak Security Rules teacher_biometrics dan audit_logs. "+e.message,"error");}finally{b.disabled=false;b.textContent="💾 Simpan Biometrik";renderTeacherBioSteps();}};
+  renderTeacherBioSteps();
+ }
  async function loadTeachers(){
   $("teacherTable").innerHTML='<p class="muted">Memuatkan rekod guru…</p>';
-  try{
-   const snap=await getDocs(collection(db,"teachers"));
-   teacherRows=snap.docs.map(d=>({id:d.id,...d.data()}));
-   teacherRows.sort((a,b)=>String(a.fullName||"").localeCompare(String(b.fullName||""),"ms"));
-   drawTable();
-  }catch(e){$("teacherTable").innerHTML=pageMsg("Tidak dapat membaca senarai guru. Semak Security Rules. "+esc(e.message),"error");}
+  try{const [snap,bioSnap]=await Promise.all([getDocs(collection(db,"teachers")),getDocs(collection(db,"teacher_biometrics"))]);teacherRows=snap.docs.map(d=>({id:d.id,...d.data()}));teacherBioRecords=new Map(bioSnap.docs.map(d=>[String(d.id).toLowerCase(),{id:d.id,...d.data()}]));teacherRows.sort((a,b)=>String(a.fullName||"").localeCompare(String(b.fullName||""),"ms"));drawTable();}
+  catch(e){$("teacherTable").innerHTML=pageMsg("Tidak dapat membaca senarai guru atau status biometrik. Semak Security Rules teachers dan teacher_biometrics. "+esc(e.message),"error");}
  }
- function drawTable(){
-  const q=($("teacherSearch").value||"").toLowerCase();
-  const rows=teacherRows.filter(t=>`${t.fullName||""} ${t.email||t.id}`.toLowerCase().includes(q));
-  if(!rows.length){$("teacherTable").innerHTML='<div class="notice">Tiada rekod guru ditemui. Gunakan butang Daftar Guru untuk menambah profil pertama.</div>';return;}
-  $("teacherTable").innerHTML=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px">
-   <thead><tr style="text-align:left;color:#8791a5"><th style="padding:10px">NAMA GURU</th><th>E-MEL RASMI</th><th>STATUS</th><th>TINDAKAN</th></tr></thead>
-   <tbody>${rows.map(t=>`<tr style="border-top:1px solid var(--line)"><td style="padding:12px 10px;font-weight:700">${esc(t.fullName||"—")}</td><td>${esc(t.email||t.id)}</td><td><span class="tag">${esc(t.profileStatus||"active")}</span></td><td><button class="btn secondary" data-edit="${esc(t.id)}" style="padding:7px 9px">Edit</button></td></tr>`).join("")}</tbody></table></div>`;
+ function drawTable(){const q=($("teacherSearch").value||"").toLowerCase();const rows=teacherRows.filter(t=>`${t.fullName||""} ${t.email||t.id}`.toLowerCase().includes(q));if(!rows.length){$("teacherTable").innerHTML='<div class="notice">Tiada rekod guru ditemui. Gunakan butang Daftar Guru untuk menambah profil pertama.</div>';return;}
+  $("teacherTable").innerHTML=`<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left;color:#8791a5"><th style="padding:10px">NAMA GURU</th><th>E-MEL RASMI</th><th>STATUS</th><th>BIOMETRIK</th><th>TINDAKAN</th></tr></thead><tbody>${rows.map(t=>{const email=String(t.email||t.id).toLowerCase(),bio=teacherBioRecords.get(email);return `<tr style="border-top:1px solid var(--line)"><td style="padding:12px 10px;font-weight:700">${esc(t.fullName||"—")}</td><td>${esc(t.email||t.id)}</td><td><span class="tag">${esc(t.profileStatus||"active")}</span></td><td><span class="tag">${bio?`Berdaftar · ${(bio.descriptors||[]).length}/3`:"Belum berdaftar"}</span></td><td><div class="toolbar" style="gap:5px"><button class="btn secondary" data-edit="${esc(t.id)}" style="padding:7px 9px">Edit</button><button class="btn" data-teacher-bio="${esc(t.id)}" style="padding:7px 9px">${bio?"Kemaskini Biometrik":"Daftar Biometrik"}</button></div></td></tr>`;}).join("")}</tbody></table></div>`;
   document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openForm(teacherRows.find(t=>t.id===b.dataset.edit)));
+  document.querySelectorAll("[data-teacher-bio]").forEach(b=>b.onclick=()=>openTeacherBio(teacherRows.find(t=>t.id===b.dataset.teacherBio)));
+ }
+ async function migrateTeacherEmailIds(){
+  const btn=$("migrateTeacherIdsBtn");btn.disabled=true;btn.textContent="Menyemak rekod…";
+  try{
+   const [teacherSnap,bioSnap,assignmentSnap]=await Promise.all([
+    getDocs(collection(db,"teachers")),getDocs(collection(db,"teacher_biometrics")),getDocs(collection(db,"teacher_unit_assignments"))
+   ]);
+   const teachers=teacherSnap.docs.map(d=>({id:d.id,...d.data()}));
+   const byPersonal=new Map(),byOfficial=new Map(),byName=new Map();
+   // Pemetaan manual yang telah disahkan pengguna; hanya untuk ID biometrik lama.
+   const confirmedBiometricEmailMap=new Map([
+    // Ejaan ID lama disalin semula daripada laporan Firestore terkini.
+    ["nurainisiddikk@gmail.com","nuraini.siddik@moe-dl.edu.my"],
+    ["g-ipgp21180364@moe-dl.edu.my","nurirdinaadiba.yusri@moe-dl.edu.my"],
+    // Alias ejaan terdahulu turut diterima untuk mengelakkan isu variasi rekod.
+    ["nurainisiddik@gmail.com","nuraini.siddik@moe-dl.edu.my"],
+    ["g-ipg21180364@moe-dl.edu.my","nurirdinaadiba.yusri@moe-dl.edu.my"]
+   ]);
+   const norm=v=>String(v||"").trim().toLowerCase().replace(/\s+/g," ");
+   teachers.forEach(t=>{
+    const official=norm(t.email||t.id),personal=norm(t.personalEmail),name=norm(t.fullName);
+    if(official)byOfficial.set(official,{official,teacher:t});
+    if(personal&&official&&personal!==official)byPersonal.set(personal,{official,teacher:t});
+    if(name&&official){const list=byName.get(name)||[];list.push({official,teacher:t});byName.set(name,list);}
+   });
+   // Bina pautan tambahan daripada teacher_unit_assignments:
+   // teacherId lama (e-mel peribadi) -> teacherName -> profil teachers -> e-mel rasmi.
+   // Ini penting kerana sesetengah profil guru mungkin tidak mempunyai personalEmail yang lengkap.
+   const personalToOfficial=new Map(byPersonal);
+   for(const ad of assignmentSnap.docs){
+    const a=ad.data(),legacyId=norm(a.teacherId||a.teacherEmail),matches=byName.get(norm(a.teacherName))||[];
+    if(legacyId&&matches.length===1){
+     const candidate=matches[0];
+     const current=personalToOfficial.get(legacyId);
+     if(!current||current.official===candidate.official)personalToOfficial.set(legacyId,candidate);
+    }
+   }
+   const bioOps=[],assignmentOps=[];let bioAlready=0,assignmentAlready=0,assignmentSkipped=0,bioUnmatched=0,assignmentUnmatched=0;
+   for(const d of bioSnap.docs){
+    const data=d.data(),oldId=norm(d.id),embeddedOfficial=norm(data.teacherEmail);
+    // Keutamaan: e-mel rasmi yang tersimpan dalam dokumen, kemudian pemetaan ID lama
+    // daripada profil guru, dan akhirnya pautan teacherId + teacherName penugasan.
+    let map=byOfficial.get(embeddedOfficial)||personalToOfficial.get(oldId)||byPersonal.get(oldId);
+    // Gunakan dua pemetaan tepat yang telah disahkan pengguna.
+    const confirmedOfficial=confirmedBiometricEmailMap.get(oldId);
+    if(confirmedOfficial){
+     // Do not let a failed in-memory teacher lookup discard a user-confirmed exact mapping.
+     const confirmedProfile=byOfficial.get(confirmedOfficial);
+     const fallbackNames={
+      "nuraini.siddik@moe-dl.edu.my":"NUR AINI BINTI SIDDIK",
+      "nurirdinaadiba.yusri@moe-dl.edu.my":"NUR IRDINA ADIBA BINTI YUSRI"
+     };
+     map=confirmedProfile||{
+      official:confirmedOfficial,
+      teacher:{email:confirmedOfficial,fullName:fallbackNames[confirmedOfficial]||confirmedOfficial}
+     };
+    }
+    if(!map&&embeddedOfficial)map=byPersonal.get(embeddedOfficial);
+    if(!map){bioUnmatched++;continue;}
+    if(oldId===map.official){bioAlready++;continue;}
+    const newRef=doc(db,"teacher_biometrics",map.official),newSnap=await getDoc(newRef);
+    if(newSnap.exists()){bioAlready++;continue;}
+    bioOps.push({oldRef:d.ref,newRef,data:{...data,teacherEmail:map.official,migratedFromDocumentId:d.id,updatedAt:serverTimestamp(),updatedBy:currentUser.uid}});
+   }
+   for(const d of assignmentSnap.docs){
+    const data=d.data(),oldTeacherId=norm(data.teacherId||data.teacherEmail),nameMatches=byName.get(norm(data.teacherName))||[];
+    let map=byPersonal.get(oldTeacherId)||byOfficial.get(oldTeacherId);
+    // Legacy assignment records may have no personalEmail match in teachers; use exact normalized teacherName only when it identifies one teacher uniquely.
+    if(!map&&nameMatches.length===1)map=nameMatches[0];
+    if(!map){assignmentUnmatched++;continue;}
+    const newId=`${data.year||""}_${map.official}_${data.unitId||""}`.replaceAll("/","_");
+    const newRef=doc(db,"teacher_unit_assignments",newId);
+    if(newId===d.id){assignmentAlready++;continue;}
+    const newSnap=await getDoc(newRef);
+    if(newSnap.exists()){assignmentSkipped++;continue;}
+    assignmentOps.push({oldRef:d.ref,newRef,data:{...data,teacherId:map.official,teacherEmail:map.official,teacherName:map.teacher.fullName||data.teacherName||map.official,migratedFromDocumentId:d.id,updatedAt:serverTimestamp(),updatedBy:currentUser.uid}});
+   }
+   const total=bioOps.length+assignmentOps.length;
+   const names=[...new Set([...bioOps.map(x=>x.data.teacherEmail),...assignmentOps.map(x=>x.data.teacherName)])];
+   if(!total){msg(`Tiada dokumen yang boleh dipindahkan. Biometrik sedia ada/sepadan: ${bioAlready}; penugasan sudah sepadan: ${assignmentAlready}; penugasan dengan ID sasaran bertindih: ${assignmentSkipped}; biometrik tidak dipadankan: ${bioUnmatched}; penugasan tidak dipadankan: ${assignmentUnmatched}.`,assignmentSkipped||bioUnmatched||assignmentUnmatched?"notice":"success");return;}
+   const unmatchedBioIds=bioSnap.docs.filter(d=>{const oldId=norm(d.id),embedded=norm(d.data().teacherEmail);return !byOfficial.get(embedded)&&!personalToOfficial.get(oldId)&&!byPersonal.get(oldId)&&!confirmedBiometricEmailMap.has(oldId)&&!(embedded&&byPersonal.get(embedded));}).map(d=>d.id);
+   if(!confirm(`Pengesahan migrasi ID guru\n\nRekod biometrik dipadankan melalui pemetaan manual: ${bioOps.filter(op=>confirmedBiometricEmailMap.has(norm(op.oldRef.id))).length}\nRekod biometrik untuk dipindahkan: ${bioOps.length}\nRekod penugasan untuk dipindahkan: ${assignmentOps.length}\nRekod biometrik tidak dipadankan: ${bioUnmatched}${unmatchedBioIds.length?"\\nID tidak dipadankan: "+unmatchedBioIds.join(", "):""}\nRekod penugasan tidak dipadankan: ${assignmentUnmatched}\n\nData akan disalin ke ID sasaran, disahkan, kemudian dokumen lama dipadam. Teruskan?`))return;
+   for(let i=0;i<bioOps.length;i+=400){const batch=writeBatch(db);bioOps.slice(i,i+400).forEach(op=>batch.set(op.newRef,op.data));await batch.commit();}
+   for(let i=0;i<assignmentOps.length;i+=400){const batch=writeBatch(db);assignmentOps.slice(i,i+400).forEach(op=>batch.set(op.newRef,op.data));await batch.commit();}
+   for(const op of [...bioOps,...assignmentOps]){const verify=await getDoc(op.newRef);if(!verify.exists())throw new Error("Pengesahan dokumen sasaran gagal. Dokumen lama dikekalkan.");}
+   for(let i=0;i<bioOps.length;i+=400){const batch=writeBatch(db);bioOps.slice(i,i+400).forEach(op=>batch.delete(op.oldRef));await batch.commit();}
+   for(let i=0;i<assignmentOps.length;i+=400){const batch=writeBatch(db);assignmentOps.slice(i,i+400).forEach(op=>batch.delete(op.oldRef));await batch.commit();}
+   try{await addDoc(collection(db,"audit_logs"),{actorUid:currentUser.uid,actorEmail:currentUser.email,action:"migrate_teacher_email_document_ids",collection:"teacher_biometrics,teacher_unit_assignments",timestamp:serverTimestamp(),reason:`Migrasi ${bioOps.length} biometrik dan ${assignmentOps.length} penugasan kepada e-mel rasmi MOE`});}catch(e){console.warn("Audit migrasi tidak berjaya:",e.message);}
+   msg(`Migrasi selesai. Biometrik dipindahkan: ${bioOps.length}; penugasan dipindahkan: ${assignmentOps.length}. Tidak dipadankan: biometrik ${bioUnmatched}, penugasan ${assignmentUnmatched}; rekod bertindih: ${assignmentSkipped}.`,assignmentSkipped||bioUnmatched||assignmentUnmatched?"notice":"success");
+   await loadTeachers();
+  }catch(e){msg("Migrasi dihentikan: "+esc(e.message)+". Dokumen lama yang belum diproses dikekalkan.","error");}
+  finally{btn.disabled=false;btn.textContent="⇄ Selaraskan ID E-mel Guru";}
  }
  function openForm(t=null){
   editingId=t?.id||null;
   $("teacherFormTitle").textContent=t?"Kemaskini Profil Guru":"Daftar Guru Baharu";
-  $("tName").value=t?.fullName||"";$("tEmail").value=t?.email||"";
-  $("tPersonalEmail").value=t?.personalEmail||"";$("tSupervisorEmail").value=t?.supervisorEmail||"";
+  $("tName").value=t?.fullName||"";
+  $("tEmail").value=t?.email||"";
+  $("tPersonalEmail").value=t?.personalEmail||"";
+  $("tSupervisorEmail").value=t?.supervisorEmail||"";
   $("tStatus").value=t?.profileStatus||"active";
   $("tEmail").disabled=!!t;
-  $("teacherFormPanel").classList.remove("hidden");$("teacherFormPanel").scrollIntoView({behavior:"smooth",block:"start"});
   formMsg("");
+  $("teacherFormPanel").classList.remove("hidden");
+  $("tName").focus();
  }
- function closeForm(){$("teacherFormPanel").classList.add("hidden");editingId=null;$("tEmail").disabled=false;}
- $("addTeacherBtn").onclick=()=>openForm();$("closeTeacherForm").onclick=closeForm;$("cancelTeacherBtn").onclick=closeForm;
- $("teacherSearch").oninput=drawTable;
- $("saveTeacherBtn").onclick=async()=>{
-  const fullName=$("tName").value.trim(),email=$("tEmail").value.trim().toLowerCase();
-  const personalEmail=$("tPersonalEmail").value.trim().toLowerCase(),supervisorEmail=$("tSupervisorEmail").value.trim().toLowerCase(),profileStatus=$("tStatus").value;
-  if(!fullName||!email||!email.includes("@")){formMsg("Nama penuh dan e-mel rasmi yang sah diperlukan.","error");return;}
-  if(personalEmail&&!personalEmail.includes("@")||supervisorEmail&&!supervisorEmail.includes("@")){formMsg("Semak format e-mel pilihan.","error");return;}
-  const id=editingId||email;
-  $("saveTeacherBtn").disabled=true;$("saveTeacherBtn").textContent="Menyimpan…";
-  try{
-   const ref=doc(db,"teachers",id),old=await getDoc(ref);
-   if(!editingId&&old.exists()){formMsg("E-mel ini sudah mempunyai profil guru. Gunakan fungsi Edit.","error");return;}
-   const payload={email,fullName,personalEmail:personalEmail||null,supervisorEmail:supervisorEmail||null,profileStatus,updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
-   if(!old.exists())Object.assign(payload,{createdAt:serverTimestamp(),createdBy:currentUser.uid});
-   await setDoc(ref,payload,{merge:true});
-   await addDoc(collection(db,"audit_logs"),{actorUid:currentUser.uid,actorEmail:currentUser.email,action:editingId?"update_teacher":"create_teacher",collection:"teachers",documentId:id,timestamp:serverTimestamp(),reason:"Pengurusan profil guru"});
-   formMsg("Profil guru berjaya disimpan.","success");await loadTeachers();setTimeout(closeForm,700);
-  }catch(e){formMsg("Tidak berjaya menyimpan. Semak Security Rules. "+e.message,"error");}
-  finally{$("saveTeacherBtn").disabled=false;$("saveTeacherBtn").textContent="Simpan Profil";}
- };
+ function closeForm(){
+  $("teacherFormPanel").classList.add("hidden");
+  editingId=null;
+  $("tEmail").disabled=false;
+ }
+ $("addTeacherBtn").onclick=()=>openForm();$("closeTeacherForm").onclick=closeForm;$("cancelTeacherBtn").onclick=closeForm;$("teacherSearch").oninput=drawTable;
+ document.addEventListener("keydown",function teacherFormEscape(e){if(e.key==="Escape"&&!$("teacherFormPanel").classList.contains("hidden"))closeForm();},{once:false});
+ $("saveTeacherBtn").onclick=async()=>{const fullName=$("tName").value.trim(),email=$("tEmail").value.trim().toLowerCase(),personalEmail=$("tPersonalEmail").value.trim().toLowerCase(),supervisorEmail=$("tSupervisorEmail").value.trim().toLowerCase(),profileStatus=$("tStatus").value;if(!fullName||!email||!email.includes("@")){formMsg("Nama penuh dan e-mel rasmi yang sah diperlukan.","error");return;}if(personalEmail&&!personalEmail.includes("@")||supervisorEmail&&!supervisorEmail.includes("@")){formMsg("Semak format e-mel pilihan.","error");return;}const id=editingId||email;$("saveTeacherBtn").disabled=true;$("saveTeacherBtn").textContent="Menyimpan…";try{const ref=doc(db,"teachers",id),old=await getDoc(ref);if(!editingId&&old.exists()){formMsg("E-mel ini sudah mempunyai profil guru. Gunakan fungsi Edit.","error");return;}const payload={email,fullName,personalEmail:personalEmail||null,supervisorEmail:supervisorEmail||null,profileStatus,updatedAt:serverTimestamp(),updatedBy:currentUser.uid};if(!old.exists())Object.assign(payload,{createdAt:serverTimestamp(),createdBy:currentUser.uid});await setDoc(ref,payload,{merge:true});await addDoc(collection(db,"audit_logs"),{actorUid:currentUser.uid,actorEmail:currentUser.email,action:editingId?"update_teacher":"create_teacher",collection:"teachers",documentId:id,timestamp:serverTimestamp(),reason:"Pengurusan profil guru"});formMsg("Profil guru berjaya disimpan.","success");await loadTeachers();setTimeout(closeForm,700);}catch(e){formMsg("Tidak berjaya menyimpan. Semak Security Rules. "+e.message,"error");}finally{$("saveTeacherBtn").disabled=false;$("saveTeacherBtn").textContent="Simpan Profil";}};
  await loadTeachers();
 }
-
 
 
 async function renderCoCurricularCatalog(){
@@ -1330,43 +1470,65 @@ async function renderAcademicYears(){
 
 async function renderStudents(){
  $("page").innerHTML=`<h1>Pengurusan Murid 🎒</h1>
- <p class="muted">Daftar profil asas murid dan urus penempatan mengikut tahun persekolahan. Profil induk dan rekod tahunan disimpan secara berasingan.</p>
- <div class="notice">Versi ini mengurus maklumat asas sahaja. Nombor MyKid, maklumat kebajikan dan data biometrik <b>tidak dikumpulkan dalam modul ini</b>; data sensitif akan menggunakan modul dan kawalan akses berasingan.</div>
+ <p class="muted">Urus profil induk, bantuan, penempatan tahunan dan keahlian kokurikulum murid.</p>
  <div class="panel" style="margin-top:16px">
   <div class="toolbar" style="justify-content:space-between"><div><h3>Senarai Murid & Penempatan</h3><p>Rekod disaring mengikut tahun persekolahan.</p></div><button class="btn" id="addStudentBtn">＋ Daftar Murid</button></div>
   <div class="field"><label>Tahun persekolahan</label><select id="studentYear" style="width:100%;border:1px solid #e3e7f0;border-radius:11px;padding:11px"></select></div>
   <div class="field"><label>Carian nama murid</label><input id="studentSearch" placeholder="Taip nama murid..."></div>
   <div id="studentMsg"></div><div id="studentTable"><p class="muted">Memuatkan rekod murid…</p></div>
  </div>
- <div class="panel hidden" id="studentFormPanel" style="margin-top:16px">
-  <div class="toolbar" style="justify-content:space-between"><h3 id="studentFormTitle">Daftar Murid Baharu</h3><button class="btn secondary" id="closeStudentForm">Tutup</button></div>
-  <div class="sectionhead"><h2>1. Profil Asas Murid</h2><span class="tag">Profil induk</span></div>
-  <div class="field"><label>Nama penuh murid *</label><input id="sName" placeholder="Nama seperti dalam rekod rasmi"></div>
-  <div class="field"><label>Jantina *</label><select id="sGender" style="width:100%;border:1px solid #e3e7f0;border-radius:11px;padding:11px"><option value="">Pilih jantina</option><option value="Lelaki">Lelaki</option><option value="Perempuan">Perempuan</option></select></div>
-  <div class="field"><label>Agama</label><input id="sReligion" placeholder="Contoh: Islam"></div>
-  <div class="field"><label>Bangsa</label><input id="sEthnicity" placeholder="Contoh: Melayu"></div>
-  <div class="field"><label>ID DELIMa (pilihan)</label><input id="sDelima" placeholder="ID DELIMa murid"></div>
-  <div class="field"><label>Status profil</label><select id="sStatus" style="width:100%;border:1px solid #e3e7f0;border-radius:11px;padding:11px"><option value="active">Aktif</option><option value="inactive">Tidak aktif</option><option value="archived">Arkib</option></select></div>
-  <div class="sectionhead"><h2>2. Penempatan Tahunan</h2><span class="tag">Rekod mengikut tahun</span></div>
-  <div class="field"><label>Tahun persekolahan *</label><select id="sYear" style="width:100%;border:1px solid #e3e7f0;border-radius:11px;padding:11px"></select></div>
-  <div class="field"><label>Kelas *</label><select id="sClass" style="width:100%;border:1px solid #e3e7f0;border-radius:11px;padding:11px"></select></div>
-  <div class="field"><label>Rumah sukan</label><select id="sHouse" style="width:100%;border:1px solid #e3e7f0;border-radius:11px;padding:11px"></select></div>
-  <div class="field"><label>Status penempatan</label><select id="sPlacementStatus" style="width:100%;border:1px solid #e3e7f0;border-radius:11px;padding:11px"><option value="active">Aktif</option><option value="inactive">Tidak aktif</option></select></div>
-  <div class="toolbar"><button class="btn" id="saveStudentBtn">Simpan Rekod Murid</button><button class="btn secondary" id="cancelStudentBtn">Batal</button></div>
-  <div id="studentFormMsg"></div>
+ <div class="hidden" id="studentFormModal" role="dialog" aria-modal="true" aria-labelledby="studentFormTitle">
+  <div class="student-modal-card">
+   <div class="student-modal-head"><div class="toolbar" style="justify-content:space-between;align-items:center"><div><h2 id="studentFormTitle" style="margin:0">Daftar Murid Baharu</h2><p class="muted" style="margin:4px 0 0">Profil, bantuan, penempatan dan kokurikulum</p></div><button class="btn secondary" id="closeStudentForm" type="button">Tutup ✕</button></div></div>
+   <div class="student-section"><h2>1. Profil Asas Murid</h2><p>Disimpan dalam koleksi students.</p></div>
+   <div class="student-form-grid">
+    <div class="field"><label>Nama penuh murid *</label><input id="sName" placeholder="Nama seperti dalam rekod rasmi"></div>
+    <div class="field"><label>Jantina *</label><select id="sGender"><option value="">Pilih jantina</option><option value="Lelaki">Lelaki</option><option value="Perempuan">Perempuan</option></select></div>
+    <div class="field"><label>Agama</label><input id="sReligion" placeholder="Contoh: Islam"></div>
+    <div class="field"><label>Bangsa</label><input id="sEthnicity" placeholder="Contoh: Melanau"></div>
+    <div class="field"><label>ID DELIMa (pilihan)</label><input id="sDelima" placeholder="ID DELIMa murid"></div>
+    <div class="field"><label>Status profil</label><select id="sStatus"><option value="active">Aktif</option><option value="inactive">Tidak aktif</option><option value="archived">Arkib</option></select></div>
+   </div>
+   <div class="student-section"><h2>2. Maklumat Bantuan</h2><p>Status bantuan disimpan bersama profil murid dalam koleksi students.</p></div>
+   <div class="student-form-grid">
+    <div class="field"><label>RMT</label><select id="sRmt"><option value="TIDAK">Tidak</option><option value="YA">Ya</option></select></div>
+    <div class="field"><label>KWAPM</label><select id="sKwapm"><option value="TIDAK">Tidak</option><option value="YA">Ya</option></select></div>
+    <div class="field"><label>BAP</label><select id="sBap"><option value="TIDAK">Tidak</option><option value="YA">Ya</option></select></div>
+    <div class="field"><label>EMBPK</label><select id="sEmbpk"><option value="TIDAK">Tidak</option><option value="YA">Ya</option></select></div>
+    <div class="field"><label>SPBT</label><select id="sSpbt"><option value="TIDAK">Tidak</option><option value="YA">Ya</option></select></div>
+   </div>
+   <div class="student-section"><h2>3. Penempatan Tahunan</h2><p>Rekod disimpan dalam student_year_records mengikut tahun persekolahan.</p></div>
+   <div class="student-form-grid">
+    <div class="field"><label>Tahun persekolahan *</label><select id="sYear"></select></div>
+    <div class="field"><label>Kelas *</label><select id="sClass"></select></div>
+    <div class="field"><label>Rumah sukan</label><select id="sHouse"></select></div>
+    <div class="field"><label>Status penempatan</label><select id="sPlacementStatus"><option value="active">Aktif</option><option value="inactive">Tidak aktif</option><option value="archived">Arkib</option></select></div>
+   </div>
+   <div class="student-section"><h2>4. Pilihan Kokurikulum</h2><p>Setiap kategori disimpan sebagai dokumen berasingan dalam student_unit_memberships. Murid PPKI boleh dibiarkan tanpa pilihan sehingga penetapan dibuat.</p></div>
+   <div class="student-form-grid">
+    <div class="field"><label>Unit Beruniform</label><select id="sUniform"><option value="">Pilih unit beruniform</option></select></div>
+    <div class="field"><label>Kelab dan Persatuan</label><select id="sClub"><option value="">Pilih kelab / persatuan</option></select></div>
+    <div class="field"><label>Sukan dan Permainan</label><select id="sSports"><option value="">Pilih sukan / permainan</option></select></div>
+   </div>
+   <div class="student-modal-actions"><div class="toolbar"><button class="btn" id="saveStudentBtn" type="button">Simpan Rekod Murid</button><button class="btn secondary" id="cancelStudentBtn" type="button">Batal</button></div><div id="studentFormMsg"></div></div>
+  </div>
  </div>`;
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const msg=(id,s,type="notice")=>$(id).innerHTML=pageMsg(s,type);
- let years=[],classes=[],houses=[],students=[],placements=[],editingId=null,editingPlacement=null;
+ let years=[],classes=[],houses=[],units=[],students=[],placements=[],editingId=null,editingPlacement=null;
  const PAGE_SIZE=40;
  let placementPageDocs=[],pageCursors=[null],pageIndex=0,hasNextPage=false;
  const profileCache=new Map();
+ const unitTypes=["uniform","club","sports"];
+ const unitSelectIds={uniform:"sUniform",club:"sClub",sports:"sSports"};
+ const membershipTypeNames={uniform:"Unit Beruniform",club:"Kelab dan Persatuan",sports:"Sukan dan Permainan"};
  async function loadAll({resetPage=true}={}){
   try{
    if(resetPage){pageCursors=[null];pageIndex=0;}
-   const [ys,cs,hs]=await Promise.all(["academic_years","classes","school_houses"].map(n=>getDocs(collection(db,n))));
+   const [ys,cs,hs,us]=await Promise.all(["academic_years","classes","school_houses","co_curricular_units"].map(n=>getDocs(collection(db,n))));
    years=ys.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>Number(b.year||b.id)-Number(a.year||a.id));
    classes=cs.docs.map(d=>({id:d.id,...d.data()}));houses=hs.docs.map(d=>({id:d.id,...d.data()}));
+   units=us.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.status!=="inactive");
    const opts=years.map(y=>`<option value="${esc(y.year||y.id)}">${esc(y.name||y.year||y.id)}</option>`).join("");
    const previousYear=$("studentYear").value;
    $("studentYear").innerHTML=opts;$("sYear").innerHTML=opts;
@@ -1374,7 +1536,7 @@ async function renderStudents(){
    if(previousYear&&years.some(y=>String(y.year||y.id)===String(previousYear)))$("studentYear").value=previousYear;
    else if(current)$("studentYear").value=String(current.year||current.id);
    if(current)$("sYear").value=String(current.year||current.id);
-   fillClassOptions();fillHouseOptions();
+   fillClassOptions();fillHouseOptions();fillUnitOptions();
    await loadStudentPage();
   }catch(e){msg("studentMsg","Gagal memuatkan data. Semak akses Firestore: "+esc(e.message),"error");}
  }
@@ -1383,89 +1545,86 @@ async function renderStudents(){
   if(!year){students=[];placements=[];placementPageDocs=[];drawTable();return;}
   $("studentTable").innerHTML='<p class="muted">Memuatkan satu halaman rekod murid…</p>';
   try{
-   const constraints=[where("year","==",year)];
-   const cursor=pageCursors[pageIndex];
-   if(cursor)constraints.push(startAfter(cursor));
-   constraints.push(limit(PAGE_SIZE+1));
-   const pageQuery=query(collection(db,"student_year_records"),...constraints);
-   const snap=await getDocs(pageQuery);
-   hasNextPage=snap.docs.length>PAGE_SIZE;
-   placementPageDocs=snap.docs.slice(0,PAGE_SIZE);
-   placements=placementPageDocs.map(d=>({id:d.id,...d.data()}));
+   const constraints=[where("year","==",year)];const cursor=pageCursors[pageIndex];if(cursor)constraints.push(startAfter(cursor));constraints.push(limit(PAGE_SIZE+1));
+   const snap=await getDocs(query(collection(db,"student_year_records"),...constraints));
+   hasNextPage=snap.docs.length>PAGE_SIZE;placementPageDocs=snap.docs.slice(0,PAGE_SIZE);placements=placementPageDocs.map(d=>({id:d.id,...d.data()}));
    const profileResults=await Promise.all(placements.map(async p=>{
     if(profileCache.has(p.studentId))return profileCache.get(p.studentId);
-    try{
-     const profileSnap=await getDoc(doc(db,"students",p.studentId));
-     const profile=profileSnap.exists()?{id:profileSnap.id,...profileSnap.data()}:null;
-     profileCache.set(p.studentId,profile);return profile;
-    }catch(error){throw new Error(`Gagal membaca profil murid ${p.studentId}: ${error.message}`);}
-   }));
-   students=profileResults.filter(Boolean);
-   drawTable();
-  }catch(e){
-   $("studentTable").innerHTML=pageMsg("Gagal memuatkan halaman murid: "+esc(e.message)+". Semak indeks Firestore dan Security Rules untuk student_year_records serta students.","error");
-  }
+    const profileSnap=await getDoc(doc(db,"students",p.studentId));const profile=profileSnap.exists()?{id:profileSnap.id,...profileSnap.data()}:null;profileCache.set(p.studentId,profile);return profile;
+   }));students=profileResults.filter(Boolean);drawTable();
+  }catch(e){$("studentTable").innerHTML=pageMsg("Gagal memuatkan halaman murid: "+esc(e.message)+". Semak indeks Firestore dan Security Rules untuk student_year_records serta students.","error");}
  }
  function fillClassOptions(selected=""){
-  const year=$("sYear").value;
-  const list=classes.filter(c=>String(c.year)===String(year)&&c.status!=="inactive").sort((a,b)=>String(a.className).localeCompare(String(b.className),"ms"));
-  $("sClass").innerHTML='<option value="">Pilih kelas</option>'+list.map(c=>`<option value="${esc(c.id)}">${esc(c.className)}</option>`).join("");
-  if(selected)$("sClass").value=selected;
+  const year=$("sYear").value,list=classes.filter(c=>String(c.year)===String(year)&&c.status!=="inactive").sort((a,b)=>String(a.className).localeCompare(String(b.className),"ms"));
+  $("sClass").innerHTML='<option value="">Pilih kelas</option>'+list.map(c=>`<option value="${esc(c.id)}">${esc(c.className)}</option>`).join("");if(selected)$("sClass").value=selected;
  }
  function fillHouseOptions(selected=""){
   const list=houses.filter(h=>h.status!=="inactive").sort((a,b)=>String(a.houseName).localeCompare(String(b.houseName),"ms"));
-  $("sHouse").innerHTML='<option value="">Tiada / belum ditetapkan</option>'+list.map(h=>`<option value="${esc(h.id)}">${esc(h.houseName)}</option>`).join("");
-  if(selected)$("sHouse").value=selected;
+  $("sHouse").innerHTML='<option value="">Tiada / belum ditetapkan</option>'+list.map(h=>`<option value="${esc(h.id)}">${esc(h.houseName)}</option>`).join("");if(selected)$("sHouse").value=selected;
+ }
+ function fillUnitOptions(selected={}){
+  for(const type of unitTypes){const el=$(unitSelectIds[type]);const list=units.filter(u=>(u.unitType||u.type)===type).sort((a,b)=>String(a.unitName||a.name||"").localeCompare(String(b.unitName||b.name||""),"ms"));el.innerHTML=`<option value="">Pilih ${membershipTypeNames[type].toLowerCase()}</option>`+list.map(u=>`<option value="${esc(u.id)}">${esc(u.unitName||u.name||u.id)}</option>`).join("");if(selected[type])el.value=selected[type];}
  }
  function drawTable(){
-  const year=$("studentYear").value,search=$("studentSearch").value.trim().toLocaleLowerCase("ms");
-  const profileMap=new Map(students.map(s=>[s.id,s]));
+  const year=$("studentYear").value,search=$("studentSearch").value.trim().toLocaleLowerCase("ms"),profileMap=new Map(students.map(s=>[s.id,s]));
   const rows=placements.map(p=>({p,s:profileMap.get(p.studentId)})).filter(x=>x.s&&String(x.s.fullName||"").toLocaleLowerCase("ms").includes(search)).sort((a,b)=>String(a.s.fullName).localeCompare(String(b.s.fullName),"ms"));
   const first=placements.length?pageIndex*PAGE_SIZE+1:0,last=pageIndex*PAGE_SIZE+placements.length;
-  const pager=`<div class="toolbar" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="muted">Halaman ${pageIndex+1} · Rekod ${first}–${last} bagi tahun ${esc(year)}. Carian hanya menapis halaman yang sedang dipaparkan.</span><div style="display:flex;gap:7px"><button class="btn secondary" id="studentPrevPage" ${pageIndex===0?"disabled":""}>← Sebelum</button><button class="btn secondary" id="studentNextPage" ${hasNextPage?"":"disabled"}>Seterusnya →</button></div></div>`;
-  if(!rows.length){$("studentTable").innerHTML='<div class="notice">Tiada rekod sepadan dalam halaman ini. Gunakan butang halaman untuk melihat rekod seterusnya.</div>'+pager;}
+  const pager=`<div class="toolbar" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="muted">Halaman ${pageIndex+1} · Rekod ${first}–${last} bagi tahun ${esc(year)}. Carian hanya menapis halaman semasa.</span><div style="display:flex;gap:7px"><button class="btn secondary" id="studentPrevPage" ${pageIndex===0?"disabled":""}>← Sebelum</button><button class="btn secondary" id="studentNextPage" ${hasNextPage?"":"disabled"}>Seterusnya →</button></div></div>`;
+  if(!rows.length)$("studentTable").innerHTML='<div class="notice">Tiada rekod sepadan dalam halaman ini. Gunakan butang halaman untuk melihat rekod seterusnya.</div>'+pager;
   else $("studentTable").innerHTML=`<div class="muted" style="margin:8px 0 12px">${rows.length} daripada ${placements.length} rekod dalam halaman ini dipaparkan.</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:650px"><thead><tr><th style="padding:10px;text-align:left">NAMA MURID</th><th>JANTINA</th><th>KELAS</th><th>RUMAH SUKAN</th><th>STATUS</th><th>TINDAKAN</th></tr></thead><tbody>${rows.map(({p,s})=>`<tr style="border-top:1px solid var(--line)"><td style="padding:12px 10px;font-weight:700">${esc(s.fullName)}</td><td>${esc(s.gender||"—")}</td><td>${esc(p.className||"—")}</td><td>${esc(p.houseName||"—")}</td><td>${esc(p.status||"active")}</td><td><button class="btn secondary" data-student-edit="${esc(s.id)}" style="padding:7px">Edit</button></td></tr>`).join("")}</tbody></table></div>`+pager;
   document.querySelectorAll("[data-student-edit]").forEach(b=>b.onclick=()=>openForm(b.dataset.studentEdit));
   if($("studentPrevPage"))$("studentPrevPage").onclick=async()=>{if(pageIndex>0){pageIndex--;await loadStudentPage();}};
   if($("studentNextPage"))$("studentNextPage").onclick=async()=>{if(hasNextPage&&placementPageDocs.length){pageCursors[pageIndex+1]=placementPageDocs[placementPageDocs.length-1];pageIndex++;await loadStudentPage();}};
  }
- function openForm(id=null){
+ async function openForm(id=null){
   editingId=id;editingPlacement=null;
-  const s=id?students.find(x=>x.id===id):null;
-  const p=id?placements.find(x=>x.studentId===id&&String(x.year)===String($("studentYear").value)):null;
-  editingPlacement=p?.id||null;
-  $("studentFormTitle").textContent=s?"Kemaskini Profil & Penempatan":"Daftar Murid Baharu";
+  const s=id?students.find(x=>x.id===id):null,p=id?placements.find(x=>x.studentId===id&&String(x.year)===String($("studentYear").value)):null;editingPlacement=p?.id||null;
+  $("studentFormTitle").textContent=s?"Kemaskini Murid":"Daftar Murid Baharu";
   $("sName").value=s?.fullName||"";$("sGender").value=s?.gender||"";$("sReligion").value=s?.religion||"";$("sEthnicity").value=s?.ethnicity||"";$("sDelima").value=s?.idDelima||"";$("sStatus").value=s?.profileStatus||"active";
-  $("sYear").value=String(p?.year||$("studentYear").value);fillClassOptions(p?.classId||"");fillHouseOptions(p?.houseId||"");
-  $("sPlacementStatus").value=p?.status||"active";
-  $("studentFormPanel").classList.remove("hidden");msg("studentFormMsg","");$("studentFormPanel").scrollIntoView({behavior:"smooth",block:"start"});
+  $("sRmt").value=s?.statusRmt||"TIDAK";$("sKwapm").value=s?.statusKwapm||"TIDAK";$("sBap").value=s?.statusBap||"TIDAK";$("sEmbpk").value=s?.statusEmbpk||"TIDAK";$("sSpbt").value=s?.statusSpbt||"TIDAK";
+  $("sYear").value=String(p?.year||$("studentYear").value);fillClassOptions(p?.classId||"");fillHouseOptions(p?.houseId||"");$("sPlacementStatus").value=p?.status||"active";fillUnitOptions();
+  msg("studentFormMsg","");
+  if(id){
+   try{const snap=await getDocs(query(collection(db,"student_unit_memberships"),where("studentId","==",id),where("year","==",String($("sYear").value))));
+    const selected={};snap.docs.forEach(d=>{const m=d.data();if(unitTypes.includes(m.unitType)&&m.status!=="inactive")selected[m.unitType]=m.unitId;});fillUnitOptions(selected);
+   }catch(e){msg("studentFormMsg","Tidak dapat membaca keahlian kokurikulum sedia ada: "+esc(e.message),"error");}
+  }
+  $("studentFormModal").classList.remove("hidden");document.body.style.overflow="hidden";$("sName").focus();
  }
- function closeForm(){$("studentFormPanel").classList.add("hidden");editingId=null;editingPlacement=null;}
- $("sYear").onchange=()=>fillClassOptions();
+ function closeForm(){$("studentFormModal").classList.add("hidden");document.body.style.overflow="";editingId=null;editingPlacement=null;}
+ $("sYear").onchange=()=>{fillClassOptions();fillUnitOptions();};
  $("studentYear").onchange=()=>{pageCursors=[null];pageIndex=0;loadStudentPage();};$("studentSearch").oninput=drawTable;
  $("addStudentBtn").onclick=()=>openForm();$("closeStudentForm").onclick=closeForm;$("cancelStudentBtn").onclick=closeForm;
+ $("studentFormModal").onclick=e=>{if(e.target.id==="studentFormModal")closeForm();};
  $("saveStudentBtn").onclick=async()=>{
-  const fullName=$("sName").value.trim(),gender=$("sGender").value,year=$("sYear").value,classId=$("sClass").value;
+  const fullName=$("sName").value.trim(),gender=$("sGender").value,year=String($("sYear").value),classId=$("sClass").value;
   if(!fullName||!gender||!year||!classId){msg("studentFormMsg","Lengkapkan nama, jantina, tahun dan kelas sebelum menyimpan.","error");return;}
-  const cls=classes.find(c=>c.id===classId),house=houses.find(h=>h.id===$("sHouse").value);
-  if(!cls){msg("studentFormMsg","Kelas yang dipilih tidak ditemui. Muat semula modul.","error");return;}
+  const cls=classes.find(c=>c.id===classId),house=houses.find(h=>h.id===$("sHouse").value);if(!cls){msg("studentFormMsg","Kelas yang dipilih tidak ditemui. Muat semula modul.","error");return;}
+  const isPpki=String(cls.className||"").toUpperCase().includes("PPKI");
+  const chosen={uniform:$("sUniform").value,club:$("sClub").value,sports:$("sSports").value};
+  if(!isPpki&&unitTypes.some(t=>!chosen[t])){msg("studentFormMsg","Murid perdana perlu memilih satu unit bagi setiap kategori kokurikulum.","error");return;}
   const btn=$("saveStudentBtn");btn.disabled=true;btn.textContent="Menyimpan…";
   try{
-   let studentRef,studentId=editingId;
-   if(studentId)studentRef=doc(db,"students",studentId);else{studentRef=doc(collection(db,"students"));studentId=studentRef.id;}
+   let studentId=editingId,studentRef;if(studentId)studentRef=doc(db,"students",studentId);else{studentRef=doc(collection(db,"students"));studentId=studentRef.id;}
    const old=editingId?students.find(x=>x.id===editingId):null;
-   const studentPayload={fullName,gender,religion:$("sReligion").value.trim()||null,ethnicity:$("sEthnicity").value.trim()||null,idDelima:$("sDelima").value.trim()||null,profileStatus:$("sStatus").value,updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
+   const studentPayload={fullName,gender,religion:$("sReligion").value.trim()||null,ethnicity:$("sEthnicity").value.trim()||null,idDelima:$("sDelima").value.trim()||null,profileStatus:$("sStatus").value,statusRmt:$("sRmt").value,statusKwapm:$("sKwapm").value,statusBap:$("sBap").value,statusEmbpk:$("sEmbpk").value,statusSpbt:$("sSpbt").value,updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
    if(!old)Object.assign(studentPayload,{createdAt:serverTimestamp(),createdBy:currentUser.uid});
-   await setDoc(studentRef,studentPayload,{merge:true});
-   const placementId=`${year}_${studentId}`,placementRef=doc(db,"student_year_records",placementId);
-   const oldPlacement=await getDoc(placementRef);
-   const placementPayload={studentId,studentName:fullName,year:String(year),classId,className:cls.className,houseId:house?.id||null,houseName:house?.houseName||null,status:$("sPlacementStatus").value,updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
+   const placementId=`${year}_${studentId}`,placementRef=doc(db,"student_year_records",placementId),oldPlacement=await getDoc(placementRef);
+   const placementPayload={studentId,studentName:fullName,year,classId,className:cls.className,houseId:house?.id||null,houseName:house?.houseName||null,status:$("sPlacementStatus").value,isPpki,updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
    if(!oldPlacement.exists())Object.assign(placementPayload,{createdAt:serverTimestamp(),createdBy:currentUser.uid});
-   await setDoc(placementRef,placementPayload,{merge:true});
-   await addDoc(collection(db,"audit_logs"),{actorUid:currentUser.uid,actorEmail:currentUser.email,action:old?"update_student_and_placement":"create_student_and_placement",collection:"students",documentId:studentId,year:String(year),timestamp:serverTimestamp(),reason:"Pengurusan profil dan penempatan murid"});
-   msg("studentMsg",old?"Profil dan penempatan murid berjaya dikemaskini.":"Murid baharu berjaya didaftarkan dan ditempatkan.","success");
-   profileCache.set(studentId,{id:studentId,...studentPayload});closeForm();await loadStudentPage();
-  }catch(e){msg("studentFormMsg","Tidak berjaya menyimpan. Semak Security Rules untuk students, student_year_records dan audit_logs. "+esc(e.message),"error");}
+   const membershipSnap=await getDocs(query(collection(db,"student_unit_memberships"),where("studentId","==",studentId),where("year","==",year)));
+   const existingByType=new Map();membershipSnap.docs.forEach(d=>{const m=d.data();if(unitTypes.includes(m.unitType)&&!existingByType.has(m.unitType))existingByType.set(m.unitType,{id:d.id,...m});});
+   const batch=writeBatch(db);batch.set(studentRef,studentPayload,{merge:true});batch.set(placementRef,placementPayload,{merge:true});
+   for(const type of unitTypes){const unitId=chosen[type];if(!unitId)continue;const unit=units.find(u=>u.id===unitId);if(!unit)throw new Error(`Pilihan ${membershipTypeNames[type]} tidak ditemui dalam katalog.`);
+    const existing=existingByType.get(type);const membershipRef=existing?doc(db,"student_unit_memberships",existing.id):doc(collection(db,"student_unit_memberships"));
+    const membershipPayload={studentId,studentName:fullName,className:cls.className,unitId:unit.id,unitName:unit.unitName||unit.name||unit.id,unitType:type,year,status:"active",source:existing?.source||"student_profile_modal",updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
+    if(!existing)Object.assign(membershipPayload,{createdAt:serverTimestamp(),createdBy:currentUser.uid});batch.set(membershipRef,membershipPayload,{merge:true});
+   }
+   const auditRef=doc(collection(db,"audit_logs"));batch.set(auditRef,{actorUid:currentUser.uid,actorEmail:currentUser.email,action:old?"update_student_and_memberships":"create_student_and_memberships",collection:"students,student_year_records,student_unit_memberships",documentId:studentId,year,timestamp:serverTimestamp(),reason:"Pengurusan profil, bantuan, penempatan dan keahlian kokurikulum murid"});
+   await batch.commit();
+   const savedProfile={id:studentId,...studentPayload};profileCache.set(studentId,savedProfile);
+   msg("studentMsg",old?"Profil, bantuan, penempatan dan keahlian murid berjaya dikemaskini.":"Murid baharu berjaya didaftarkan bersama penempatan dan pilihan kokurikulum.","success");closeForm();await loadStudentPage();
+  }catch(e){msg("studentFormMsg","Tidak berjaya menyimpan. Semak Security Rules untuk students, student_year_records, student_unit_memberships dan audit_logs. "+esc(e.message),"error");}
   finally{btn.disabled=false;btn.textContent="Simpan Rekod Murid";}
  };
  await loadAll();
@@ -1812,9 +1971,9 @@ async function bioLoadFaceApi(){
 }
 async function bioEnsureModels(){
  if(bioModelsReady)return window.faceapi;
- const api=await bioLoadFaceApi();$("bioModelStatus").textContent="Memuatkan model AI…";
+ const api=await bioLoadFaceApi();const status=$("bioModelStatus")||$("teacherBioModelStatus");if(status)status.textContent="Memuatkan model AI…";
  await Promise.all([api.nets.tinyFaceDetector.loadFromUri(BIO_MODEL_URL),api.nets.faceLandmark68Net.loadFromUri(BIO_MODEL_URL),api.nets.faceRecognitionNet.loadFromUri(BIO_MODEL_URL)]);
- bioModelsReady=true;$("bioModelStatus").textContent="Model AI sedia";$("bioModelStatus").className="tag";return api;
+ bioModelsReady=true;status.textContent="Model AI sedia";if(status){status.className="tag";}return api;
 }
 function bioRenderSteps(){
  for(const [key,label,num] of [["front","Depan","①"],["left","Kiri","②"],["right","Kanan","③"]]){const el=$("bioStep_"+key);if(el){el.classList.toggle("done",!!bioCaptures[key]);el.innerHTML=`${num}<br><b>${label}</b><br>${bioCaptures[key]?"Sampel dirakam":"Belum dirakam"}`;}}
