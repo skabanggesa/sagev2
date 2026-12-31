@@ -1495,7 +1495,11 @@ async function renderStudents(){
  <div class="panel" style="margin-top:16px">
   <div class="toolbar" style="justify-content:space-between"><div><h3>Senarai Murid & Penempatan</h3><p>Rekod disaring mengikut tahun persekolahan.</p></div><button class="btn" id="addStudentBtn">＋ Daftar Murid</button></div>
   <div class="field"><label>Tahun persekolahan</label><select id="studentYear" style="width:100%;border:1px solid #e3e7f0;border-radius:11px;padding:11px"></select></div>
-  <div class="field"><label>Carian nama murid</label><input id="studentSearch" placeholder="Taip nama murid..."></div>
+  <div class="student-form-grid" style="margin-top:12px">
+   <div class="field"><label>Carian nama atau No. KP / MyKid</label><input id="studentSearch" placeholder="Taip nama atau nombor KP / MyKid..."></div>
+   <div class="field"><label>Tapis kelas</label><select id="studentClassFilter"><option value="">Semua kelas</option></select></div>
+   <div class="field"><label>Status rekod</label><select id="studentStatusFilter"><option value="active">Murid aktif sahaja</option><option value="all">Semua status</option></select></div>
+  </div>
   <div id="studentMsg"></div><div id="studentTable"><p class="muted">Memuatkan rekod murid…</p></div>
  </div>
  <div class="hidden" id="studentFormModal" role="dialog" aria-modal="true" aria-labelledby="studentFormTitle">
@@ -1504,6 +1508,7 @@ async function renderStudents(){
    <div class="student-section"><h2>1. Profil Asas Murid</h2><p>Disimpan dalam koleksi students.</p></div>
    <div class="student-form-grid">
     <div class="field"><label>Nama penuh murid *</label><input id="sName" placeholder="Nama seperti dalam rekod rasmi"></div>
+    <div class="field"><label>No. KP / MyKid *</label><input id="sNoKP" inputmode="numeric" autocomplete="off" placeholder="Masukkan nombor KP / MyKid"></div>
     <div class="field"><label>Jantina *</label><select id="sGender"><option value="">Pilih jantina</option><option value="Lelaki">Lelaki</option><option value="Perempuan">Perempuan</option></select></div>
     <div class="field"><label>Agama</label><input id="sReligion" placeholder="Contoh: Islam"></div>
     <div class="field"><label>Bangsa</label><input id="sEthnicity" placeholder="Contoh: Melanau"></div>
@@ -1557,7 +1562,7 @@ async function renderStudents(){
    if(previousYear&&years.some(y=>String(y.year||y.id)===String(previousYear)))$("studentYear").value=previousYear;
    else if(current)$("studentYear").value=String(current.year||current.id);
    if(current)$("sYear").value=String(current.year||current.id);
-   fillClassOptions();fillHouseOptions();fillUnitOptions();
+   fillClassOptions();fillHouseOptions();fillUnitOptions();fillStudentClassFilter();
    await loadStudentPage();
   }catch(e){msg("studentMsg","Gagal memuatkan data. Semak akses Firestore: "+esc(e.message),"error");}
  }
@@ -1575,6 +1580,13 @@ async function renderStudents(){
    }));students=profileResults.filter(Boolean);drawTable();
   }catch(e){$("studentTable").innerHTML=pageMsg("Gagal memuatkan halaman murid: "+esc(e.message)+". Semak indeks Firestore dan Security Rules untuk student_year_records serta students.","error");}
  }
+ function fillStudentClassFilter(){
+  const year=String($("studentYear").value||"");
+  const list=classes.filter(c=>String(c.year)===year&&c.status!=="inactive").sort((a,b)=>String(a.className).localeCompare(String(b.className),"ms"));
+  const el=$("studentClassFilter"),previous=el.value;
+  el.innerHTML='<option value="">Semua kelas</option>'+list.map(c=>`<option value="${esc(c.className)}">${esc(c.className)}</option>`).join("");
+  if(list.some(c=>String(c.className)===previous))el.value=previous;
+ }
  function fillClassOptions(selected=""){
   const year=$("sYear").value,list=classes.filter(c=>String(c.year)===String(year)&&c.status!=="inactive").sort((a,b)=>String(a.className).localeCompare(String(b.className),"ms"));
   $("sClass").innerHTML='<option value="">Pilih kelas</option>'+list.map(c=>`<option value="${esc(c.id)}">${esc(c.className)}</option>`).join("");if(selected)$("sClass").value=selected;
@@ -1587,21 +1599,41 @@ async function renderStudents(){
   for(const type of unitTypes){const el=$(unitSelectIds[type]);const list=units.filter(u=>(u.unitType||u.type)===type).sort((a,b)=>String(a.unitName||a.name||"").localeCompare(String(b.unitName||b.name||""),"ms"));el.innerHTML=`<option value="">Pilih ${membershipTypeNames[type].toLowerCase()}</option>`+list.map(u=>`<option value="${esc(u.id)}">${esc(u.unitName||u.name||u.id)}</option>`).join("");if(selected[type])el.value=selected[type];}
  }
  function drawTable(){
-  const year=$("studentYear").value,search=$("studentSearch").value.trim().toLocaleLowerCase("ms"),profileMap=new Map(students.map(s=>[s.id,s]));
-  const rows=placements.map(p=>({p,s:profileMap.get(p.studentId)})).filter(x=>x.s&&String(x.s.fullName||"").toLocaleLowerCase("ms").includes(search)).sort((a,b)=>String(a.s.fullName).localeCompare(String(b.s.fullName),"ms"));
+  const year=$("studentYear").value,search=$("studentSearch").value.trim().toLocaleLowerCase("ms"),classFilter=$("studentClassFilter").value,statusFilter=$("studentStatusFilter").value,profileMap=new Map(students.map(s=>[s.id,s]));
+  const rows=placements.map(p=>({p,s:profileMap.get(p.studentId)})).filter(x=>x.s&&(statusFilter==="all"||["active",""].includes(String(x.p.status||"active")))&&(!classFilter||String(x.p.className||"")===classFilter)&&`${x.s.fullName||""} ${x.s.noKP||x.s.studentId||""}`.toLocaleLowerCase("ms").includes(search)).sort((a,b)=>String(a.s.fullName).localeCompare(String(b.s.fullName),"ms"));
   const first=placements.length?pageIndex*PAGE_SIZE+1:0,last=pageIndex*PAGE_SIZE+placements.length;
-  const pager=`<div class="toolbar" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="muted">Halaman ${pageIndex+1} · Rekod ${first}–${last} bagi tahun ${esc(year)}. Carian hanya menapis halaman semasa.</span><div style="display:flex;gap:7px"><button class="btn secondary" id="studentPrevPage" ${pageIndex===0?"disabled":""}>← Sebelum</button><button class="btn secondary" id="studentNextPage" ${hasNextPage?"":"disabled"}>Seterusnya →</button></div></div>`;
+  const pager=`<div class="toolbar" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="muted">Halaman ${pageIndex+1} · Rekod ${first}–${last} bagi tahun ${esc(year)}. Carian nama dan kelas menapis halaman semasa.</span><div style="display:flex;gap:7px"><button class="btn secondary" id="studentPrevPage" ${pageIndex===0?"disabled":""}>← Sebelum</button><button class="btn secondary" id="studentNextPage" ${hasNextPage?"":"disabled"}>Seterusnya →</button></div></div>`;
   if(!rows.length)$("studentTable").innerHTML='<div class="notice">Tiada rekod sepadan dalam halaman ini. Gunakan butang halaman untuk melihat rekod seterusnya.</div>'+pager;
-  else $("studentTable").innerHTML=`<div class="muted" style="margin:8px 0 12px">${rows.length} daripada ${placements.length} rekod dalam halaman ini dipaparkan.</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:650px"><thead><tr><th style="padding:10px;text-align:left">NAMA MURID</th><th>JANTINA</th><th>KELAS</th><th>RUMAH SUKAN</th><th>STATUS</th><th>TINDAKAN</th></tr></thead><tbody>${rows.map(({p,s})=>`<tr style="border-top:1px solid var(--line)"><td style="padding:12px 10px;font-weight:700">${esc(s.fullName)}</td><td>${esc(s.gender||"—")}</td><td>${esc(p.className||"—")}</td><td>${esc(p.houseName||"—")}</td><td>${esc(p.status||"active")}</td><td><button class="btn secondary" data-student-edit="${esc(s.id)}" style="padding:7px">Edit</button></td></tr>`).join("")}</tbody></table></div>`+pager;
+  else $("studentTable").innerHTML=`<div class="muted" style="margin:8px 0 12px">${rows.length} daripada ${placements.length} rekod dalam halaman ini dipaparkan.</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:12px;min-width:650px"><thead><tr><th style="padding:10px;text-align:left">NAMA MURID</th><th>NO. KP / MYKID</th><th>JANTINA</th><th>KELAS</th><th>RUMAH SUKAN</th><th>STATUS</th><th>TINDAKAN</th></tr></thead><tbody>${rows.map(({p,s})=>`<tr style="border-top:1px solid var(--line)"><td style="padding:12px 10px;font-weight:700">${esc(s.fullName)}</td><td>${esc(s.noKP||s.studentId||"—")}</td><td>${esc(s.gender||"—")}</td><td>${esc(p.className||"—")}</td><td>${esc(p.houseName||"—")}</td><td>${esc(p.status||"active")}</td><td style="white-space:nowrap"><button class="btn secondary" data-student-edit="${esc(s.id)}" style="padding:7px">Edit</button> <button class="btn danger" data-student-delete="${esc(s.id)}" style="padding:7px">Padam</button></td></tr>`).join("")}</tbody></table></div>`+pager;
   document.querySelectorAll("[data-student-edit]").forEach(b=>b.onclick=()=>openForm(b.dataset.studentEdit));
+  document.querySelectorAll("[data-student-delete]").forEach(b=>b.onclick=()=>deleteStudentPlacement(b.dataset.studentDelete));
   if($("studentPrevPage"))$("studentPrevPage").onclick=async()=>{if(pageIndex>0){pageIndex--;await loadStudentPage();}};
   if($("studentNextPage"))$("studentNextPage").onclick=async()=>{if(hasNextPage&&placementPageDocs.length){pageCursors[pageIndex+1]=placementPageDocs[placementPageDocs.length-1];pageIndex++;await loadStudentPage();}};
+ }
+ async function deleteStudentPlacement(studentId){
+  const profile=students.find(s=>s.id===studentId),placement=placements.find(p=>p.studentId===studentId&&String(p.year)===String($("studentYear").value));
+  if(!profile||!placement){msg("studentMsg","Rekod murid tidak ditemui dalam halaman semasa. Muat semula senarai.","error");return;}
+  const confirmed=confirm(`Padam penempatan ${profile.fullName||"murid ini"} bagi tahun ${placement.year}?\n\nRekod profil dan sejarah tidak akan dipadam secara kekal. Penempatan akan ditandakan sebagai berpindah/tidak aktif dan keahlian kokurikulum tahun ini dinyahaktifkan.`);
+  if(!confirmed)return;
+  try{
+   const membershipSnap=await getDocs(query(collection(db,"student_unit_memberships"),where("studentId","==",studentId),where("year","==",String(placement.year))));
+   const batch=writeBatch(db);
+   batch.set(doc(db,"student_year_records",placement.id),{status:"transferred",updatedAt:serverTimestamp(),updatedBy:currentUser.uid,transferRecordedAt:serverTimestamp()},{merge:true});
+   batch.set(doc(db,"students",studentId),{profileStatus:"inactive",updatedAt:serverTimestamp(),updatedBy:currentUser.uid},{merge:true});
+   membershipSnap.docs.forEach(d=>batch.set(d.ref,{status:"inactive",updatedAt:serverTimestamp(),updatedBy:currentUser.uid,endedReason:"student_transferred"},{merge:true}));
+   const auditRef=doc(collection(db,"audit_logs"));
+   batch.set(auditRef,{actorUid:currentUser.uid,actorEmail:currentUser.email,action:"transfer_student_and_deactivate_memberships",collection:"students,student_year_records,student_unit_memberships",documentId:studentId,year:String(placement.year),timestamp:serverTimestamp(),reason:"Murid berpindah sekolah; penempatan ditamatkan tanpa memadam sejarah."});
+   await batch.commit();
+   profileCache.delete(studentId);
+   msg("studentMsg",`${profile.fullName||"Murid"} telah ditandakan berpindah. Rekod sejarah dikekalkan.`,"success");
+   await loadStudentPage();
+  }catch(e){msg("studentMsg","Tidak berjaya memadam/menamatkan penempatan murid. Semak Security Rules untuk students, student_year_records, student_unit_memberships dan audit_logs. "+esc(e.message),"error");}
  }
  async function openForm(id=null){
   editingId=id;editingPlacement=null;
   const s=id?students.find(x=>x.id===id):null,p=id?placements.find(x=>x.studentId===id&&String(x.year)===String($("studentYear").value)):null;editingPlacement=p?.id||null;
   $("studentFormTitle").textContent=s?"Kemaskini Murid":"Daftar Murid Baharu";
-  $("sName").value=s?.fullName||"";$("sGender").value=s?.gender||"";$("sReligion").value=s?.religion||"";$("sEthnicity").value=s?.ethnicity||"";$("sDelima").value=s?.idDelima||"";$("sStatus").value=s?.profileStatus||"active";
+  $("sName").value=s?.fullName||"";$("sNoKP").value=s?.noKP||s?.studentId||"";$("sGender").value=s?.gender||"";$("sReligion").value=s?.religion||"";$("sEthnicity").value=s?.ethnicity||"";$("sDelima").value=s?.idDelima||"";$("sStatus").value=s?.profileStatus||"active";
   $("sRmt").value=s?.statusRmt||"TIDAK";$("sKwapm").value=s?.statusKwapm||"TIDAK";$("sBap").value=s?.statusBap||"TIDAK";$("sEmbpk").value=s?.statusEmbpk||"TIDAK";$("sSpbt").value=s?.statusSpbt||"TIDAK";
   $("sYear").value=String(p?.year||$("studentYear").value);fillClassOptions(p?.classId||"");fillHouseOptions(p?.houseId||"");$("sPlacementStatus").value=p?.status||"active";fillUnitOptions();
   msg("studentFormMsg","");
@@ -1614,12 +1646,12 @@ async function renderStudents(){
  }
  function closeForm(){$("studentFormModal").classList.add("hidden");document.body.style.overflow="";editingId=null;editingPlacement=null;}
  $("sYear").onchange=()=>{fillClassOptions();fillUnitOptions();};
- $("studentYear").onchange=()=>{pageCursors=[null];pageIndex=0;loadStudentPage();};$("studentSearch").oninput=drawTable;
+ $("studentYear").onchange=()=>{pageCursors=[null];pageIndex=0;fillStudentClassFilter();loadStudentPage();};$("studentSearch").oninput=drawTable;$("studentClassFilter").onchange=drawTable;$("studentStatusFilter").onchange=drawTable;
  $("addStudentBtn").onclick=()=>openForm();$("closeStudentForm").onclick=closeForm;$("cancelStudentBtn").onclick=closeForm;
  $("studentFormModal").onclick=e=>{if(e.target.id==="studentFormModal")closeForm();};
  $("saveStudentBtn").onclick=async()=>{
-  const fullName=$("sName").value.trim(),gender=$("sGender").value,year=String($("sYear").value),classId=$("sClass").value;
-  if(!fullName||!gender||!year||!classId){msg("studentFormMsg","Lengkapkan nama, jantina, tahun dan kelas sebelum menyimpan.","error");return;}
+  const fullName=$("sName").value.trim(),noKP=$("sNoKP").value.trim().replace(/[\s-]/g,""),gender=$("sGender").value,year=String($("sYear").value),classId=$("sClass").value;
+  if(!fullName||!noKP||!gender||!year||!classId){msg("studentFormMsg","Lengkapkan nama, No. KP / MyKid, jantina, tahun dan kelas sebelum menyimpan.","error");return;}
   const cls=classes.find(c=>c.id===classId),house=houses.find(h=>h.id===$("sHouse").value);if(!cls){msg("studentFormMsg","Kelas yang dipilih tidak ditemui. Muat semula modul.","error");return;}
   const classNameUpper=String(cls.className||"").trim().toUpperCase();
   const isPpki=classNameUpper.includes("PPKI");
@@ -1629,9 +1661,10 @@ async function renderStudents(){
   if(!isPpki&&!isPra&&unitTypes.some(t=>!chosen[t])){msg("studentFormMsg","Murid perdana perlu memilih satu unit bagi setiap kategori kokurikulum.","error");return;}
   const btn=$("saveStudentBtn");btn.disabled=true;btn.textContent="Menyimpan…";
   try{
-   let studentId=editingId,studentRef;if(studentId)studentRef=doc(db,"students",studentId);else{studentRef=doc(collection(db,"students"));studentId=studentRef.id;}
+   let studentId=editingId,studentRef;if(studentId){studentRef=doc(db,"students",studentId);}else{studentId=noKP;studentRef=doc(db,"students",studentId);}
    const old=editingId?students.find(x=>x.id===editingId):null;
-   const studentPayload={fullName,gender,religion:$("sReligion").value.trim()||null,ethnicity:$("sEthnicity").value.trim()||null,idDelima:$("sDelima").value.trim()||null,profileStatus:$("sStatus").value,statusRmt:$("sRmt").value,statusKwapm:$("sKwapm").value,statusBap:$("sBap").value,statusEmbpk:$("sEmbpk").value,statusSpbt:$("sSpbt").value,updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
+   if(!editingId){const duplicate=await getDoc(doc(db,"students",noKP));if(duplicate.exists())throw new Error("No. KP / MyKid ini telah digunakan oleh rekod murid lain. Sila semak senarai murid.");}
+   const studentPayload={studentId:noKP,noKP,fullName,gender,religion:$("sReligion").value.trim()||null,ethnicity:$("sEthnicity").value.trim()||null,idDelima:$("sDelima").value.trim()||null,profileStatus:$("sStatus").value,statusRmt:$("sRmt").value,statusKwapm:$("sKwapm").value,statusBap:$("sBap").value,statusEmbpk:$("sEmbpk").value,statusSpbt:$("sSpbt").value,updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
    if(!old)Object.assign(studentPayload,{createdAt:serverTimestamp(),createdBy:currentUser.uid});
    const placementId=`${year}_${studentId}`,placementRef=doc(db,"student_year_records",placementId),oldPlacement=await getDoc(placementRef);
    const placementPayload={studentId,studentName:fullName,year,classId,className:cls.className,houseId:house?.id||null,houseName:house?.houseName||null,status:$("sPlacementStatus").value,isPpki,updatedAt:serverTimestamp(),updatedBy:currentUser.uid};
