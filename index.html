@@ -1621,9 +1621,12 @@ async function renderStudents(){
   const fullName=$("sName").value.trim(),gender=$("sGender").value,year=String($("sYear").value),classId=$("sClass").value;
   if(!fullName||!gender||!year||!classId){msg("studentFormMsg","Lengkapkan nama, jantina, tahun dan kelas sebelum menyimpan.","error");return;}
   const cls=classes.find(c=>c.id===classId),house=houses.find(h=>h.id===$("sHouse").value);if(!cls){msg("studentFormMsg","Kelas yang dipilih tidak ditemui. Muat semula modul.","error");return;}
-  const isPpki=String(cls.className||"").toUpperCase().includes("PPKI");
+  const classNameUpper=String(cls.className||"").trim().toUpperCase();
+  const isPpki=classNameUpper.includes("PPKI");
+  const isPra=/\bPRA\b/.test(classNameUpper);
   const chosen={uniform:$("sUniform").value,club:$("sClub").value,sports:$("sSports").value};
-  if(!isPpki&&unitTypes.some(t=>!chosen[t])){msg("studentFormMsg","Murid perdana perlu memilih satu unit bagi setiap kategori kokurikulum.","error");return;}
+  // Murid Pra dan PPKI dikecualikan daripada syarat wajib memilih unit kokurikulum.
+  if(!isPpki&&!isPra&&unitTypes.some(t=>!chosen[t])){msg("studentFormMsg","Murid perdana perlu memilih satu unit bagi setiap kategori kokurikulum.","error");return;}
   const btn=$("saveStudentBtn");btn.disabled=true;btn.textContent="Menyimpan…";
   try{
    let studentId=editingId,studentRef;if(studentId)studentRef=doc(db,"students",studentId);else{studentRef=doc(collection(db,"students"));studentId=studentRef.id;}
