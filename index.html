@@ -657,7 +657,7 @@ async function loadAdminDashboardSummary({force=false}={}){
   // Murid: dashboard Master Data memaparkan enrolmen aktif tahun 2027 sahaja.
   const [teacherSnap,placementSnap,yearCountSnap,unitCountSnap]=await Promise.all([
    getDocs(collection(db,"teachers")),
-   getDocs(query(collection(db,"student_year_records"),where("year","==",2027),where("status","==","active"))),
+   getDocs(query(collection(db,"student_year_records"),where("year","==","2027"),where("status","==","active"))),
    getCountFromServer(collection(db,"academic_years")),
    getCountFromServer(collection(db,"co_curricular_units"))
   ]);
