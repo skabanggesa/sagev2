@@ -286,6 +286,15 @@
 #studentFormModal .student-section p{font-size:11px;margin:0;color:#71809a}
 #studentFormModal input,#studentFormModal select{width:100%;box-sizing:border-box;border:1px solid #dfe4ed;border-radius:10px;padding:11px;background:#fff}
 #studentFormModal .student-modal-actions{position:sticky;bottom:-1px;background:rgba(255,255,255,.97);padding:13px 0 2px;margin-top:12px;border-top:1px solid #e8ebf2}
+/* Penapis senarai murid: kemas, konsisten dan responsif */
+.student-list-filters{display:grid;grid-template-columns:minmax(240px,1.6fr) minmax(190px,1fr) minmax(190px,1fr);gap:12px;align-items:end;padding:14px 15px;margin:12px 0 15px;background:linear-gradient(135deg,#fafaff,#f7f8fc);border:1px solid #e7eaf2;border-radius:15px}
+.student-list-filters .field{margin:0;min-width:0;gap:7px}
+.student-list-filters .field label{font-size:10px;font-weight:750;letter-spacing:.2px;color:#596780}
+.student-list-filters input,.student-list-filters select{width:100%;height:42px;box-sizing:border-box;border:1px solid #dce2ed;border-radius:10px;padding:0 12px;background:#fff;color:#26344d;font:500 12px Inter,system-ui,sans-serif;outline:none;transition:border-color .15s,box-shadow .15s}
+.student-list-filters input:focus,.student-list-filters select:focus{border-color:#8878e8;box-shadow:0 0 0 3px rgba(120,104,230,.12)}
+.student-list-filters select{cursor:pointer;padding-right:32px}
+@media(max-width:760px){.student-list-filters{grid-template-columns:1fr 1fr}.student-list-filters .field:first-child{grid-column:1/-1}}
+@media(max-width:480px){.student-list-filters{grid-template-columns:1fr;padding:12px}.student-list-filters .field:first-child{grid-column:auto}}
 @media(max-width:640px){#studentFormModal:not(.hidden){padding:8px;align-items:flex-end}#studentFormModal .student-modal-card{max-height:96vh;border-radius:18px 18px 10px 10px;padding:15px}#studentFormModal .student-form-grid{grid-template-columns:1fr}}
 
 
@@ -1495,10 +1504,10 @@ async function renderStudents(){
  <div class="panel" style="margin-top:16px">
   <div class="toolbar" style="justify-content:space-between"><div><h3>Senarai Murid & Penempatan</h3><p>Rekod disaring mengikut tahun persekolahan.</p></div><button class="btn" id="addStudentBtn">＋ Daftar Murid</button></div>
   <div class="field"><label>Tahun persekolahan</label><select id="studentYear" style="width:100%;border:1px solid #e3e7f0;border-radius:11px;padding:11px"></select></div>
-  <div class="student-form-grid" style="margin-top:12px">
-   <div class="field"><label>Carian nama atau No. KP / MyKid</label><input id="studentSearch" placeholder="Taip nama atau nombor KP / MyKid..."></div>
-   <div class="field"><label>Tapis kelas</label><select id="studentClassFilter"><option value="">Semua kelas</option></select></div>
-   <div class="field"><label>Status rekod</label><select id="studentStatusFilter"><option value="active">Murid aktif sahaja</option><option value="all">Semua status</option></select></div>
+  <div class="student-list-filters" style="margin-top:14px">
+   <div class="field"><label for="studentSearch">Carian nama atau No. KP / MyKid</label><input id="studentSearch" type="search" placeholder="Taip nama atau nombor KP / MyKid..."></div>
+   <div class="field"><label for="studentClassFilter">Tapis kelas</label><select id="studentClassFilter"><option value="">Semua kelas</option></select></div>
+   <div class="field"><label for="studentStatusFilter">Status rekod</label><select id="studentStatusFilter"><option value="active">Murid aktif sahaja</option><option value="all">Semua status</option></select></div>
   </div>
   <div id="studentMsg"></div><div id="studentTable"><p class="muted">Memuatkan rekod murid…</p></div>
  </div>
@@ -1600,7 +1609,7 @@ async function renderStudents(){
  }
  function drawTable(){
   const year=$("studentYear").value,search=$("studentSearch").value.trim().toLocaleLowerCase("ms"),classFilter=$("studentClassFilter").value,statusFilter=$("studentStatusFilter").value,profileMap=new Map(students.map(s=>[s.id,s]));
-  const rows=placements.map(p=>({p,s:profileMap.get(p.studentId)})).filter(x=>x.s&&(statusFilter==="all"||["active",""].includes(String(x.p.status||"active")))&&(!classFilter||String(x.p.className||"")===classFilter)&&`${x.s.fullName||""} ${x.s.noKP||x.s.studentId||""}`.toLocaleLowerCase("ms").includes(search)).sort((a,b)=>String(a.s.fullName).localeCompare(String(b.s.fullName),"ms"));
+  const rows=placements.map(p=>({p,s:profileMap.get(p.studentId)})).filter(x=>x.s&&(statusFilter==="all"||["active",""].includes(String(x.p.status||"active")))&&(!classFilter||String(x.p.className||"").trim().toLocaleUpperCase("ms")===String(classFilter).trim().toLocaleUpperCase("ms"))&&`${x.s.fullName||""} ${x.s.noKP||x.s.studentId||""}`.toLocaleLowerCase("ms").includes(search)).sort((a,b)=>String(a.s.fullName).localeCompare(String(b.s.fullName),"ms"));
   const first=placements.length?pageIndex*PAGE_SIZE+1:0,last=pageIndex*PAGE_SIZE+placements.length;
   const pager=`<div class="toolbar" style="justify-content:space-between;align-items:center;margin-top:14px"><span class="muted">Halaman ${pageIndex+1} · Rekod ${first}–${last} bagi tahun ${esc(year)}. Carian nama dan kelas menapis halaman semasa.</span><div style="display:flex;gap:7px"><button class="btn secondary" id="studentPrevPage" ${pageIndex===0?"disabled":""}>← Sebelum</button><button class="btn secondary" id="studentNextPage" ${hasNextPage?"":"disabled"}>Seterusnya →</button></div></div>`;
   if(!rows.length)$("studentTable").innerHTML='<div class="notice">Tiada rekod sepadan dalam halaman ini. Gunakan butang halaman untuk melihat rekod seterusnya.</div>'+pager;
